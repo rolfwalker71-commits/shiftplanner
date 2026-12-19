@@ -10,6 +10,7 @@ import {
   widgetSettingsSchema,
 } from "../lib/widget.js";
 import { buildWidgetScript } from "../lib/widgetScript.js";
+import { thumbPath } from "../lib/thumbs.js";
 
 /** The origin the phone should call: what the browser used, else APP_URL. */
 function baseFrom(requested?: string) {
@@ -76,5 +77,32 @@ export async function widgetRoutes(app: FastifyInstance) {
     reply.header("Cache-Control", "no-store");
     // Paths stay relative; the script prefixes the address it was configured with.
     return widgetPayload(user, "");
+  });
+
+  // Read-only list of the shift types with their pictures, for other apps of the user (e.g. the
+  // Hauszentrale TV launcher, which matches calendar events "F2 · Frühdienst" to the picture by code).
+  app.get("/api/widget/types", async (req, reply) => {
+    const token = (req.query as { token?: string }).token;
+    if (!token || token.length < 20) return reply.code(401).send({ error: "Token fehlt" });
+    const user = await prisma.user.findFirst({ where: { widgetToken: token } });
+    if (!user) return reply.code(401).send({ error: "Link ungültig – Skript in der App neu kopieren" });
+    const types = await prisma.shiftType.findMany({ where: { userId: user.id }, orderBy: { sortOrder: "asc" } });
+    reply.header("Cache-Control", "no-store");
+    return {
+      version: 1,
+      types: await Promise.all(
+        types.map(async (t) => ({
+          code: t.code,
+          name: t.name,
+          color: t.color,
+          allDay: t.allDay,
+          start: t.allDay ? null : t.startTime,
+          end: t.allDay ? null : t.endTime,
+          image: await thumbPath(t.imagePath, 512),
+          thumb: await thumbPath(t.imagePath, 256),
+          updatedAt: t.updatedAt,
+        })),
+      ),
+    };
   });
 }
