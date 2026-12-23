@@ -27,6 +27,8 @@ model User {
   shiftTypes          ShiftType[]
   shifts              Shift[]
   pushSubscriptions   PushSubscription[]
+  devices             Device[]
+  calendarDeletions   CalendarDeletion[]
 }
 
 model ShiftType {
@@ -45,11 +47,14 @@ model ShiftType {
   imagePath        String?
   googleDriveFileId String?
   sortOrder        Int      @default(0)
+  /// Stable UUID used by the native apps (their backups need a real UUID, not a cuid).
+  clientUuid       String?
   createdAt        DateTime @default(now())
   updatedAt        DateTime @updatedAt
   shifts           Shift[]
 
   @@unique([userId, code])
+  @@index([userId, clientUuid])
 }
 
 model Shift {
@@ -61,6 +66,8 @@ model Shift {
   date           String
   googleEventId  String?
   caldavEventUrl String?
+  /// The calendar entry still has to be written (see lib/calendarQueue.ts).
+  calendarPending Boolean  @default(false)
   createdAt      DateTime  @default(now())
   updatedAt      DateTime  @updatedAt
   reminders      ShiftReminder[]
@@ -91,4 +98,25 @@ model ShiftReminder {
 model AppMeta {
   key   String @id
   value String
+}
+
+/// A phone or tablet connected with a pairing code; only the hash of its token is stored.
+model Device {
+  id         String    @id @default(cuid())
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name       String
+  tokenHash  String    @unique
+  createdAt  DateTime  @default(now())
+  lastSeenAt DateTime?
+}
+
+/// Calendar entries of removed shifts that still have to be deleted.
+model CalendarDeletion {
+  id             String   @id @default(cuid())
+  userId         String
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  googleEventId  String?
+  caldavEventUrl String?
+  createdAt      DateTime @default(now())
 }

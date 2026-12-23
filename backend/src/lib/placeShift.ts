@@ -1,6 +1,6 @@
 import type { User } from "@prisma/client";
 import { prisma } from "../db.js";
-import { removeShiftEvent, syncShiftEvent } from "./calendarSync.js";
+import { eventMissing, removeShiftEvent, syncShiftEvent } from "./calendarSync.js";
 import { notifyShiftIfDue } from "./reminders.js";
 
 export async function clearShiftsInRange(user: User, from: string, to: string) {
@@ -31,6 +31,7 @@ export async function placeShift(user: User, shiftTypeId: string, date: string) 
       shiftTypeId: type.id,
       date,
       ...refs,
+      calendarPending: eventMissing(user, refs),
     },
     include: { shiftType: true },
   });

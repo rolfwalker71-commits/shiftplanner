@@ -2,7 +2,7 @@ import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { prisma } from "../db.js";
 import { requireUser } from "../session.js";
-import { removeShiftEvent, syncShiftEvent } from "../lib/calendarSync.js";
+import { eventMissing, removeShiftEvent, syncShiftEvent } from "../lib/calendarSync.js";
 import { notifyShiftIfDue } from "../lib/reminders.js";
 
 const createSchema = z.object({
@@ -46,6 +46,7 @@ export async function shiftRoutes(app: FastifyInstance) {
         shiftTypeId: type.id,
         date: parsed.data.date,
         ...refs,
+        calendarPending: eventMissing(user, refs),
       },
       include: { shiftType: true },
     });
@@ -70,7 +71,7 @@ export async function shiftRoutes(app: FastifyInstance) {
     await prisma.shiftReminder.deleteMany({ where: { shiftId: id } });
     const updated = await prisma.shift.update({
       where: { id },
-      data: { date: parsed.data.date, ...refs },
+      data: { date: parsed.data.date, ...refs, calendarPending: eventMissing(user, refs) },
       include: { shiftType: true },
     });
     notifyShiftIfDue(updated.id).catch(() => undefined);

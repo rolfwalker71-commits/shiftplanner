@@ -11,6 +11,8 @@ export type ImportPreviewDay = {
   matched: boolean;
 };
 
+export type ConnectedDevice = { id: string; name: string; createdAt: string; lastSeenAt: string | null };
+
 export type ImportPreview = {
   person: string;
   monthHint: string | null;
@@ -86,6 +88,9 @@ export const api = {
     ),
   saveSettings: (body: { selectedCalendarId?: string; calendarProvider?: CalendarProvider; timezone?: string }) =>
     req("/api/settings", { method: "PUT", body: JSON.stringify(body) }),
+  devices: () => req<ConnectedDevice[]>("/api/devices"),
+  deviceCode: () => req<{ code: string; expiresAt: string }>("/api/devices/code", { method: "POST" }),
+  removeDevice: (id: string) => req<{ ok: boolean }>(`/api/devices/${id}`, { method: "DELETE" }),
   pushKey: () => req<{ publicKey: string }>("/api/push/vapid-public-key"),
   pushStatus: () => req<{ subscribed: boolean; devices: number }>("/api/push/status"),
   pushSubscribe: (body: { endpoint: string; keys: { p256dh: string; auth: string } }) =>

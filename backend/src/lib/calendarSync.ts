@@ -95,9 +95,16 @@ export async function syncShiftEvent(
   return { googleEventId, caldavEventUrl };
 }
 
-export async function removeShiftEvent(user: User, shift: EventRefs) {
-  await deleteCalendarEvent(user, shift.googleEventId);
-  await deleteCaldavEvent(user, shift.caldavEventUrl);
+/** True when a calendar is selected but the entry could not be written, so it has to be retried. */
+export function eventMissing(user: User, refs: EventRefs) {
+  const provider = activeProvider(user);
+  if (!provider || !selectedCalendar(user)) return false;
+  return provider === "caldav" ? !refs.caldavEventUrl : !refs.googleEventId;
+}
+
+export async function removeShiftEvent(user: User, shift: EventRefs, strict = false) {
+  await deleteCalendarEvent(user, shift.googleEventId, strict);
+  await deleteCaldavEvent(user, shift.caldavEventUrl, strict);
 }
 
 /** Pushes every shift from `from` onwards into the active calendar, e.g. after switching provider. */

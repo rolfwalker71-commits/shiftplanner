@@ -14,6 +14,9 @@ import { shiftRoutes } from "./routes/shifts.js";
 import { importPlanRoutes } from "./routes/importPlan.js";
 import { pushRoutes } from "./routes/push.js";
 import { widgetRoutes } from "./routes/widget.js";
+import { deviceRoutes } from "./routes/devices.js";
+import { syncRoutes } from "./routes/sync.js";
+import { startCalendarQueue } from "./lib/calendarQueue.js";
 import { startReminderScheduler } from "./lib/reminders.js";
 import { configureWebPush } from "./lib/vapid.js";
 import { cropStoredIllustrations } from "./lib/images.js";
@@ -46,6 +49,8 @@ await app.register(shiftRoutes);
 await app.register(importPlanRoutes);
 await app.register(pushRoutes);
 await app.register(widgetRoutes);
+await app.register(deviceRoutes);
+await app.register(syncRoutes);
 
 app.get("/api/health", async () => ({ ok: true }));
 
@@ -66,3 +71,4 @@ await app.listen({ port: env.API_PORT, host: "0.0.0.0" });
 await cropStoredIllustrations();
 await configureWebPush();
 startReminderScheduler();
+startCalendarQueue();

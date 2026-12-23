@@ -5,6 +5,7 @@ import type { CalendarProvider, Status } from "../types";
 import { disablePush, enablePush, pushSupported } from "../lib/push";
 import { readChromePref, writeChromePref, type ChromePref } from "../lib/chrome";
 import { useChrome } from "../hooks/useChrome";
+import { DevicesSection } from "../components/DevicesSection";
 
 const looks: { value: ChromePref; label: string }[] = [
   { value: "auto", label: "Automatisch" },
@@ -163,6 +164,7 @@ export function SettingsPage({
           Zum Import
         </Link>
       </section>
+      <DevicesSection />
       <CalendarAccountSection status={status} onChange={onChange} />
       <section className="surface rounded-2xl p-4">
         <h2 className="font-medium">Zielkalender</h2>

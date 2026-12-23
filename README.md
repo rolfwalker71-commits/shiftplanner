@@ -62,6 +62,10 @@ Beim Ablegen, Verschieben oder Löschen einer Schicht wird das Event sofort im g
 
 Am Tag vor der Schicht (18:00 Uhr Ortszeit) sendet die App eine Push-Nachricht mit Clay-Bild und Arbeitszeit. VAPID-Schlüssel legt die App beim ersten Start selbst an und speichert sie in der Datenbank. Unter Einstellungen „Erinnerungen aktivieren“, auf dem iPhone zuerst zum Home-Bildschirm hinzufügen.
 
+## Android-Geräte verbinden
+
+Die App Shiftplanner (Android) zeigt und bearbeitet denselben Plan. In der Web-Version unter **Einstellungen › Geräte** einen Code erzeugen (10 Minuten gültig, für ein Gerät) und in der App unter **Einstellungen › Server** eingeben. Unter «Geräte» lässt sich ein Gerät wieder entfernen.
+
 ## Docker
 
 ```bash

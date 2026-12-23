@@ -135,6 +135,11 @@ async function ensureDriveIllustration(opts: {
   }
 }
 
+function isGone(err: unknown) {
+  const code = Number((err as { code?: number | string; status?: number })?.code ?? (err as { status?: number })?.status);
+  return code === 404 || code === 410;
+}
+
 export async function upsertCalendarEvent(opts: {
   user: User;
   eventId?: string | null;
@@ -201,13 +206,18 @@ export async function upsertCalendarEvent(opts: {
   async function write(requestBody: typeof baseBody | typeof withAttachment) {
     const attach = "attachments" in requestBody;
     if (opts.eventId) {
-      const res = await calendar.events.patch({
-        calendarId: calId,
-        eventId: opts.eventId,
-        supportsAttachments: attach,
-        requestBody,
-      });
-      return res.data.id ?? opts.eventId;
+      try {
+        const res = await calendar.events.patch({
+          calendarId: calId,
+          eventId: opts.eventId,
+          supportsAttachments: attach,
+          requestBody,
+        });
+        return res.data.id ?? opts.eventId;
+      } catch (err) {
+        // Removed by hand in the calendar: create it again below.
+        if (!isGone(err)) throw err;
+      }
     }
     const res = await calendar.events.insert({
       calendarId: calId,
@@ -230,14 +240,16 @@ export async function upsertCalendarEvent(opts: {
   }
 }
 
-export async function deleteCalendarEvent(user: User, eventId: string | null) {
+/** With `strict`, a failed deletion throws so the caller can try again later. */
+export async function deleteCalendarEvent(user: User, eventId: string | null, strict = false) {
   if (!eventId) return;
   const cal = await calendarClient(user);
   const calendarId = user.selectedCalendarId;
   if (!cal || !calendarId) return;
   try {
     await cal.events.delete({ calendarId, eventId });
-  } catch {
+  } catch (err) {
+    if (strict && !isGone(err)) throw err;
     /* already gone */
   }
 }

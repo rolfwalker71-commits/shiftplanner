@@ -230,13 +230,16 @@ async function putEvent(creds: CaldavCredentials, url: string, ics: string, crea
   if (!res.ok) throw new Error(`CalDAV PUT ${res.status}`);
 }
 
-export async function deleteCaldavEvent(user: User, eventUrl: string | null) {
+/** With `strict`, a failed deletion throws so the caller can try again later. */
+export async function deleteCaldavEvent(user: User, eventUrl: string | null, strict = false) {
   if (!eventUrl) return;
   const creds = caldavCredentials(user);
   if (!creds) return;
   try {
-    await fetch(eventUrl, { method: "DELETE", headers: { Authorization: authHeader(creds) } });
-  } catch {
+    const res = await fetch(eventUrl, { method: "DELETE", headers: { Authorization: authHeader(creds) } });
+    if (strict && !res.ok && res.status !== 404 && res.status !== 410) throw new Error(`CalDAV DELETE ${res.status}`);
+  } catch (err) {
+    if (strict) throw err;
     /* already gone or server unreachable */
   }
 }
