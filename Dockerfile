@@ -8,6 +8,8 @@ COPY backend/package.json backend/package.json
 COPY backend/prisma backend/prisma
 RUN npm install
 COPY . .
+ARG APP_COMMIT=""
+ENV APP_COMMIT=$APP_COMMIT
 ENV DATABASE_URL="file:../data/schichtklar.db"
 WORKDIR /app/backend
 RUN npx prisma generate
@@ -28,6 +30,8 @@ COPY --from=build /app/package.json ./
 COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/backend ./backend
 COPY --from=build /app/frontend/dist ./frontend/dist
+ARG APP_COMMIT=""
+ENV APP_COMMIT=$APP_COMMIT
 WORKDIR /app/backend
 EXPOSE 8080
 CMD ["sh", "-c", "npx prisma db push && node dist/index.js"]

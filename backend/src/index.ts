@@ -20,6 +20,7 @@ import { startCalendarQueue } from "./lib/calendarQueue.js";
 import { startReminderScheduler } from "./lib/reminders.js";
 import { configureWebPush } from "./lib/vapid.js";
 import { cropStoredIllustrations } from "./lib/images.js";
+import { commit, version } from "./lib/version.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const uploadsRoot = resolve(here, "../uploads");
@@ -52,7 +53,7 @@ await app.register(widgetRoutes);
 await app.register(deviceRoutes);
 await app.register(syncRoutes);
 
-app.get("/api/health", async () => ({ ok: true }));
+app.get("/api/health", async () => ({ ok: true, version, commit }));
 
 if (existsSync(frontendDist)) {
   await app.register(staticFiles, {

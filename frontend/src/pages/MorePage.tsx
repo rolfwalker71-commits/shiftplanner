@@ -3,6 +3,7 @@ import { ClipboardList, HelpCircle, LayoutGrid, LogOut, Settings, Upload } from 
 import type { Status } from "../types";
 import { useChrome } from "../hooks/useChrome";
 import { listTileClass } from "../lib/platform";
+import { VersionInfo } from "../components/VersionInfo";
 
 export function MorePage() {
   const { onLogout } = useOutletContext<{ status: Status; onLogout: () => void }>();
@@ -40,6 +41,7 @@ export function MorePage() {
         <LogOut className="size-5 shrink-0" />
         <span className="font-bold leading-snug">Abmelden</span>
       </button>
+      <VersionInfo className="mt-3" />
     </div>
   );
 }

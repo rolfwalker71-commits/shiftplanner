@@ -1,7 +1,7 @@
 {
   "name": "schichtklar",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Persönliche Schichtplanung mit Google-Kalender-Sync und KI-Illustrationen",
   "workspaces": [
     "frontend",

@@ -70,7 +70,7 @@ function LayoutInner({
         style={glass ? { paddingTop: "calc(0.625rem + env(safe-area-inset-top, 0px))" } : undefined}
       >
         <div className="flex min-w-0 flex-1 items-center gap-2">
-          <img src="/logo.png" alt="" className="size-10 shrink-0 lg:size-8" />
+          <img src="/logo.png" alt="" className="size-10 shrink-0 rounded-[28%] lg:size-8" />
           <span className="shrink-0 text-[1.25rem] font-extrabold leading-snug tracking-tight lg:text-[1.05rem] lg:font-semibold">
             Arbeitsplan
           </span>

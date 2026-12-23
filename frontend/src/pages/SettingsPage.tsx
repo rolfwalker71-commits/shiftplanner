@@ -6,6 +6,7 @@ import { disablePush, enablePush, pushSupported } from "../lib/push";
 import { readChromePref, writeChromePref, type ChromePref } from "../lib/chrome";
 import { useChrome } from "../hooks/useChrome";
 import { DevicesSection } from "../components/DevicesSection";
+import { VersionInfo } from "../components/VersionInfo";
 
 const looks: { value: ChromePref; label: string }[] = [
   { value: "auto", label: "Automatisch" },
@@ -230,6 +231,7 @@ export function SettingsPage({
         </p>
         {calMsg ? <p className="mt-2 text-[0.8125rem] text-muted">{calMsg}</p> : null}
       </section>
+      <VersionInfo />
     </div>
   );
 }
