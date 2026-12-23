@@ -95,22 +95,42 @@ export async function shiftTypeRoutes(app: FastifyInstance) {
     return { prompt: buildIllustrationPrompt(parsed.data) };
   });
 
+  // An illustration can take minutes, longer than a reverse proxy keeps a request open.
+  // So the POST only starts the work and the web app asks for the result.
+  const jobs = new Map<string, { running: boolean; prompt?: string; error?: string }>();
+
   app.post("/api/shift-types/:id/generate-image", async (req, reply) => {
     const user = await requireUser(req, reply);
     if (!user) return;
     const { id } = req.params as { id: string };
     const t = await prisma.shiftType.findFirst({ where: { id, userId: user.id } });
     if (!t) return reply.code(404).send({ error: "Nicht gefunden" });
-    try {
-      const { path, prompt } = await generateShiftIllustration(id, t);
-      const updated = await prisma.shiftType.update({
-        where: { id },
-        data: { imagePath: path, googleDriveFileId: null },
-      });
-      return { ...updated, prompt };
-    } catch (err) {
-      const message = err instanceof Error ? err.message : "Bildgenerierung fehlgeschlagen";
-      return reply.code(500).send({ error: message });
+    if (!jobs.get(id)?.running) {
+      jobs.set(id, { running: true });
+      void generateShiftIllustration(id, t)
+        .then(async ({ path, prompt }) => {
+          await prisma.shiftType.update({ where: { id }, data: { imagePath: path, googleDriveFileId: null } });
+          jobs.set(id, { running: false, prompt });
+        })
+        .catch((err) => {
+          req.log.error(err, "image generation failed");
+          const error = err instanceof Error ? err.message : "Bildgenerierung fehlgeschlagen";
+          jobs.set(id, { running: false, error });
+        });
     }
+    return reply.code(202).send({ status: "running" });
+  });
+
+  app.get("/api/shift-types/:id/generate-image", async (req, reply) => {
+    const user = await requireUser(req, reply);
+    if (!user) return;
+    const { id } = req.params as { id: string };
+    const t = await prisma.shiftType.findFirst({ where: { id, userId: user.id } });
+    if (!t) return reply.code(404).send({ error: "Nicht gefunden" });
+    const job = jobs.get(id);
+    if (!job) return { status: "error", error: "Die Erzeugung wurde unterbrochen. Bitte noch einmal starten." };
+    if (job.running) return { status: "running" };
+    if (job.error) return { status: "error", error: job.error };
+    return { status: "done", type: { ...t, prompt: job.prompt ?? "" } };
   });
 }

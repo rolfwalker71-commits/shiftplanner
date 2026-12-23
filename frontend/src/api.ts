@@ -32,7 +32,7 @@ async function req<T>(path: string, init?: RequestInit): Promise<T> {
     headers,
   });
   if (!res.ok) {
-    let message = res.statusText;
+    let message = res.statusText || `Fehler ${res.status}`;
     try {
       const body = (await res.json()) as { error?: unknown; message?: string };
       if (typeof body.message === "string" && body.message) message = body.message;
@@ -67,10 +67,17 @@ export const api = {
       method: "POST",
       body: JSON.stringify(body),
     }),
-  generateImage: (id: string) =>
-    req<ShiftType & { prompt: string }>(`/api/shift-types/${id}/generate-image`, {
-      method: "POST",
-    }),
+  generateImage: async (id: string) => {
+    const url = `/api/shift-types/${id}/generate-image`;
+    await req<{ status: string }>(url, { method: "POST" });
+    for (let tries = 0; tries < 200; tries++) {
+      await new Promise((done) => setTimeout(done, 3000));
+      const job = await req<{ status: string; error?: string; type?: ShiftType & { prompt: string } }>(url);
+      if (job.status === "done" && job.type) return job.type;
+      if (job.status === "error") throw new Error(job.error ?? "KI-Bild fehlgeschlagen");
+    }
+    throw new Error("Das Bild ist nach 10 Minuten noch nicht fertig.");
+  },
   shifts: (from: string, to: string) =>
     req<Shift[]>(`/api/shifts?from=${from}&to=${to}`),
   createShift: (shiftTypeId: string, date: string) =>

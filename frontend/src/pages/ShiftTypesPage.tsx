@@ -25,6 +25,7 @@ export function ShiftTypesPage() {
   const [editing, setEditing] = useState<Partial<ShiftType> | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [generating, setGenerating] = useState(false);
   const [prompt, setPrompt] = useState<string | null>(null);
 
   async function reload() {
@@ -87,6 +88,9 @@ export function ShiftTypesPage() {
       const saved = editing.id
         ? await api.updateType(editing.id, body)
         : await api.createType(body);
+      // Keep the id, so a failed run does not create the same shift type twice.
+      setEditing(saved);
+      setGenerating(true);
       const updated = await api.generateImage(saved.id);
       setEditing(updated);
       setPrompt(updated.prompt);
@@ -94,6 +98,7 @@ export function ShiftTypesPage() {
     } catch (e) {
       setError(e instanceof Error ? e.message : "KI-Bild fehlgeschlagen");
     } finally {
+      setGenerating(false);
       setBusy(false);
     }
   }
@@ -246,12 +251,18 @@ export function ShiftTypesPage() {
                 </div>
                 <div className="mt-3 flex flex-wrap gap-2">
                   <button type="button" className="flex h-11 flex-1 items-center justify-center gap-2 rounded-full btn-primary px-4 disabled:opacity-50" disabled={busy} onClick={generate}>
-                    <Sparkles className="size-4" /> Illustration erzeugen
+                    <Sparkles className={`size-4 ${generating ? "animate-spin" : ""}`} />
+                    {generating ? "Bild wird erzeugt …" : "Illustration erzeugen"}
                   </button>
                   <button type="button" className="h-11 rounded-full btn-secondary px-4" onClick={showPrompt}>
                     Prompt
                   </button>
                 </div>
+                {generating ? (
+                  <p className="mt-2 text-[0.8125rem] leading-snug text-muted" role="status">
+                    Das dauert oft 1 bis 3 Minuten. Die Seite bitte offen lassen.
+                  </p>
+                ) : null}
                 {prompt ? (
                   <pre className="mt-3 max-h-40 overflow-auto whitespace-pre-wrap rounded-xl bg-canvas p-3 text-[0.7rem] leading-snug text-muted">
                     {prompt}

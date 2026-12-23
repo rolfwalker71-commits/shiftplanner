@@ -51,7 +51,7 @@ export async function generateShiftIllustration(id: string, input: PromptInput) 
   const prompt = buildIllustrationPrompt(input);
 
   if (openaiConfigured) {
-    const client = new OpenAI({ apiKey: env.OPENAI_API_KEY });
+    const client = new OpenAI({ apiKey: env.OPENAI_API_KEY, timeout: 5 * 60_000, maxRetries: 1 });
     const model = env.OPENAI_IMAGE_MODEL;
     const useReference = !model.includes("dall-e") && existsSync(characterRef);
 
