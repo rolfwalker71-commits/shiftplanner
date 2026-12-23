@@ -56,15 +56,21 @@ export async function generateShiftIllustration(id: string, input: PromptInput) 
     const useReference = !model.includes("dall-e") && existsSync(characterRef);
 
     if (useReference) {
-      const img = await client.images.edit({
-        model,
-        image: await fileFromPng(characterRef, "valentyna-clay-ref.png"),
-        prompt,
-        size: "1024x1024",
-        quality: "high",
-        input_fidelity: "high",
-      } as Parameters<OpenAI["images"]["edit"]>[0]);
-      await saveImageResponse(dest, img);
+      const edit = async (highFidelity: boolean) =>
+        client.images.edit({
+          model,
+          image: await fileFromPng(characterRef, "valentyna-clay-ref.png"),
+          prompt,
+          size: "1024x1024",
+          quality: "high",
+          ...(highFidelity ? { input_fidelity: "high" } : {}),
+        } as Parameters<OpenAI["images"]["edit"]>[0]);
+      // Not every model knows input_fidelity (gpt-image-2 rejects it); then ask again without it.
+      const img = await edit(true).catch((err) => {
+        if (err instanceof Error && err.message.includes("input_fidelity")) return edit(false);
+        throw err;
+      });
+      await saveImageResponse(dest, img as Parameters<typeof saveImageResponse>[1]);
     } else {
       const img = await client.images.generate({
         model,
