@@ -11,6 +11,8 @@ export type ImportPreviewDay = {
   matched: boolean;
 };
 
+export type BatchStatus = { total: number; queue: string[]; done: string[]; failed: { code: string; error: string }[]; current: string | null; running: boolean };
+
 export type ConnectedDevice = { id: string; name: string; createdAt: string; lastSeenAt: string | null };
 
 export type ImportPreview = {
@@ -56,6 +58,13 @@ export const api = {
   resyncCalendar: () => req<{ total: number; synced: number }>("/api/calendar/resync", { method: "POST" }),
   logout: () => req<{ ok: boolean }>("/api/auth/logout", { method: "POST" }),
   shiftTypes: () => req<ShiftType[]>("/api/shift-types"),
+  generateBatch: (ids: string[]) => req<BatchStatus>("/api/shift-types/generate-batch", { method: "POST", body: JSON.stringify({ ids }) }),
+  batchStatus: () => req<BatchStatus>("/api/shift-types/generate-batch"),
+  /** Types with their device-wide uuid (same as the native apps use). */
+  syncTypes: () => req<{ types: { uuid: string; code: string; name: string }[] }>("/api/sync"),
+  /** Replaces the picture of a type (PNG). */
+  putTypeImage: (uuid: string, png: Blob) =>
+    req<unknown>(`/api/sync/types/${encodeURIComponent(uuid)}/image`, { method: "PUT", body: png, headers: { "Content-Type": "image/png" } }),
   createType: (body: Partial<ShiftType>) =>
     req<ShiftType>("/api/shift-types", { method: "POST", body: JSON.stringify(body) }),
   updateType: (id: string, body: Partial<ShiftType>) =>

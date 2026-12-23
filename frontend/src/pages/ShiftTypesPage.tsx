@@ -1,6 +1,8 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { Sparkles, Pencil, Plus, Trash2, X } from "lucide-react";
+import { Sparkles, Pencil, Plus, Trash2, X, ImageUp } from "lucide-react";
+import { BackupImages } from "../components/BackupImages";
+import { BatchGenerate } from "../components/BatchGenerate";
 import { api } from "../api";
 import type { ShiftType } from "../types";
 import { TypeMeta } from "../components/ShiftChip";
@@ -27,12 +29,17 @@ export function ShiftTypesPage() {
   const [busy, setBusy] = useState(false);
   const [generating, setGenerating] = useState(false);
   const [prompt, setPrompt] = useState<string | null>(null);
+  const [fromBackup, setFromBackup] = useState(false);
+  const [batch, setBatch] = useState(false);
 
   async function reload() {
     setTypes(await api.shiftTypes());
   }
   useEffect(() => {
     reload().catch((e) => setError(e.message));
+  }, []);
+  const reloadQuiet = useCallback(() => {
+    reload().catch(() => undefined);
   }, []);
 
   async function save() {
@@ -130,17 +137,27 @@ export function ShiftTypesPage() {
             <Link to="/app/import" className="text-navy underline">Dienstplan einlesen</Link>
           </p>
         </div>
-        <button
-          type="button"
-          className="flex h-11 items-center gap-2 rounded-full btn-primary px-4"
-          onClick={() => {
-            setEditing(emptyForm());
-            setPrompt(null);
-          }}
-        >
-          <Plus className="size-4" /> Neue Schichtart
-        </button>
+        <div className="flex flex-wrap justify-end gap-2">
+          <button type="button" className="flex h-11 items-center gap-2 rounded-full btn-secondary px-4" onClick={() => setBatch(true)}>
+            <Sparkles className="size-4" /> Alle Bilder neu erzeugen
+          </button>
+          <button type="button" className="flex h-11 items-center gap-2 rounded-full btn-secondary px-4" onClick={() => setFromBackup(true)}>
+            <ImageUp className="size-4" /> Bilder aus Backup
+          </button>
+          <button
+            type="button"
+            className="flex h-11 items-center gap-2 rounded-full btn-primary px-4"
+            onClick={() => {
+              setEditing(emptyForm());
+              setPrompt(null);
+            }}
+          >
+            <Plus className="size-4" /> Neue Schichtart
+          </button>
+        </div>
       </div>
+      {batch ? <BatchGenerate types={types} onClose={() => setBatch(false)} onDone={reloadQuiet} /> : null}
+      {fromBackup ? <BackupImages onClose={() => setFromBackup(false)} onDone={() => reload().catch((e) => setError(e.message))} /> : null}
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
         {types.map((t) => (
